@@ -28,18 +28,41 @@ latest_posts:
   limit: 5 # leave blank to include all the blog posts
 ---
 
-I am a computational biophysicist at Penn State University, currently on the job market for faculty positions and for research scientist roles in academia, industry, and research institutes.
+I am a computational biophysicist at Penn State University. I am on the job market for faculty positions and for research scientist roles in academia, industry, and research institutes.
 
 ## What I have worked on
 
-For the past several years I have pursued one question: how proteins fail to fold correctly, and what those failures cost the cell. My focus is **entanglement** — conformations in which the backbone forms a loop that another segment of the same chain threads through, closing like a lasso. Such states are easy to miss experimentally and hard to sample in simulation, which has made them far easier to overlook than to rule out.
+I study how proteins misfold and what the misfolded states cost the cell. Most of my work is on non-covalent lasso entanglements (NCLEs). In an NCLE, a non-covalent contact between two residues closes a loop of the backbone, and another segment of the same chain threads through that loop.
 
-I started at the ribosome, showing that the driving force for cotranslational folding is weaker in the exit-tunnel vestibule because water there is more ordered, and contributing to work on how electrostatic interactions govern the ejection of a finished nascent chain. That line of work led me to entanglement. Using all-atom and coarse-grained simulations alongside statistical mechanics and structural analysis, my colleagues and I have shown that non-native entanglements form both during and after synthesis, that they persist long after folding is nominally complete, and that chaperones do not reliably resolve them. Following the consequences outward, we find that entanglements are common in experimentally derived intrinsically disordered ensembles, that they accumulate in the aging yeast proteome, and that they are enriched among proteins linked to human disease.
+{% include figure.liquid loading="eager" path="assets/img/posts/glink-entanglement/Fig1.png" class="img-fluid rounded z-depth-1" zoomable=true alt="Schematic and protein structure of a non-covalent lasso entanglement." caption="A non-covalent lasso entanglement. (a) A native non-covalent contact (yellow) closes a loop (red), and a segment of the same chain (blue) threads through it. (b) The same elements in a protein structure." %}
+
+A protein can misfold by gaining an entanglement that its native structure lacks, or by losing one that its native structure has. The resulting states resemble the native structure, which makes them hard to detect in experiments, and they are long-lived, which makes them hard to sample in simulations.
+
+I started with the ribosome. Using all-atom simulations, I showed that the hydrophobic driving force for co-translational folding is weaker in the exit-tunnel vestibule than in bulk solution, because water in the vestibule is more ordered. I also contributed to a study showing that electrostatic interactions between the nascent chain and the exit tunnel govern how quickly a finished protein leaves the ribosome.
+
+<div class="row">
+  <div class="col-sm mt-3 mt-md-0">
+    {% include figure.liquid loading="lazy" path="assets/img/publication_preview/chem_sci_2021.jpeg" class="img-fluid rounded z-depth-1" zoomable=true alt="Potential of mean force between two methane molecules in the ribosome vestibule and in bulk solution." caption="Two methane molecules associate less strongly in the ribosome vestibule than in bulk solution (<em>Chemical Science</em>, 2021)." %}
+  </div>
+  <div class="col-sm mt-3 mt-md-0">
+    {% include figure.liquid loading="lazy" path="assets/img/publication_preview/jacs_2020.png" class="img-fluid rounded z-depth-1" zoomable=true alt="Nascent protein ejection from the ribosome and the charges in the C-terminal 30 residues of 122 proteins." caption="Ejection times of 122 <em>E. coli</em> proteins depend on the charges in their C-terminal 30 residues (<em>JACS</em>, 2020)." %}
+  </div>
+</div>
+
+That work led me to entanglement. Using all-atom and coarse-grained simulations, my colleagues and I have shown that non-native entanglements form both during and after synthesis, that they persist long after folding is otherwise complete, and that chaperones do not reliably resolve them. For the _E. coli_ protein IspE, we estimate that the misfolded states live about as long as the native state, and the simulated structures are consistent with limited proteolysis and cross-linking mass spectrometry data.
+
+{% include figure.liquid loading="lazy" path="assets/img/publication_preview/sci_adv_2025.png" class="img-fluid rounded z-depth-1" zoomable=true alt="IspE in an entangled misfolded state and in its native state, with the loop, thread, and native contact highlighted." caption="IspE in a misfolded state with a non-native entanglement (B, C) and in its native state (D, E). Panel A shows the entanglement schematically. The misfolded state keeps 91% of the native contacts (Q = 0.91) (<em>Science Advances</em>, 2025)." %}
+
+We have also asked where entanglements matter in the cell. In yeast, proteins with native NCLEs are more likely to change structure with age. In humans, natively entangled proteins are more likely to be associated with disease and to carry pathogenic missense mutations.
+
+{% include figure.liquid loading="lazy" path="assets/img/publication_preview/yeast_aging.png" class="img-fluid rounded z-depth-1" zoomable=true alt="Schematic of proteostasis and NCLE misfolding in a healthy young cell and an aged cell." caption="Proteostasis and NCLE misfolding in a healthy young cell and in an aged cell, where translation, refolding, and degradation are impaired (<em>JACS</em>, accepted)." %}
 
 ## What I want to tackle next
 
 **How do intrinsically disordered regions shape the folding of the ordered domains they are attached to?**
 
-Nature is economical. Disorder is not free — an unstructured chain is exposed to aggregation and to degradation — and yet a large share of the eukaryotic proteome is disordered, and these regions are retained under selection. They are there for a reason. The field has looked for that reason mostly in binding and in condensate formation, while folding itself has been studied almost entirely in globular proteins. The two literatures have grown up apart, and the space between them is where I want to work.
+A large share of the eukaryotic proteome is disordered. An unstructured chain is exposed to aggregation and to degradation, yet disordered regions are retained under selection. Most work on their function has focused on binding and condensate formation, and most work on folding has used globular proteins. I want to connect the two.
 
-A disordered region attached to a folding domain is not a bystander: it carries charge, it occupies volume, and its position in the sequence sets when it emerges from the ribosome relative to the domain it flanks. I want to know how such regions bias folding pathways — and, specifically, whether flanking disorder promotes or suppresses the entangled misfolded states described above.
+Entanglement is one link between them. We found that NCLEs are common in experimentally derived ensembles of intrinsically disordered proteins, and that how often they occur depends strongly on protein length and charge.
+
+A disordered region attached to a folding domain carries charge and occupies volume, and its position in the sequence sets when it emerges from the ribosome relative to the domain it flanks. I want to know how such regions change folding pathways, and in particular whether flanking disorder promotes or suppresses entangled misfolded states.
