@@ -1,7 +1,7 @@
-# **Quynh Chi**
+# **Quynh Chi Vu (Cai)**
 
 **Team Member**
 
-Quynh Chi is Quyen's daughter and a cherished member of the team.
+Quynh Chi, nicknamed Cai, is Quyen's daughter and a cherished member of the team.
 
-She joint the team since Oct 2024.
+She joined the team in Oct 2024.
