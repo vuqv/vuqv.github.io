@@ -23,4 +23,8 @@ profiles:
     image: profile/Chi.png
     content: team/about_Chi.md
     image_circular: true
+  - align: right
+    image: profile/Soc.png
+    content: team/about_Soc.md
+    image_circular: true
 ---
