@@ -11,7 +11,7 @@ related_posts: false
 
 Our new bioRxiv preprint, "[Native entanglement misfolding contributes to age-associated structural changes across the *Saccharomyces cerevisiae* proteome](https://doi.org/10.64898/2026.04.15.717356)," is now available.
 
-**Update (November 2026):** This paper has been accepted in the *Journal of the American Chemical Society* under the title "Non-covalent lasso entanglements are associated with age-related structural changes across the *Saccharomyces cerevisiae* proteome."
+**Update (December 2026):** This paper has been published in the *Journal of the American Chemical Society* under the title "[Noncovalent Lasso Entanglements Are Associated with Age-Related Structural Changes across the *Saccharomyces cerevisiae* Proteome](https://doi.org/10.1021/jacs.6c13017)."
 
 In this work, we ask whether native non-covalent lasso entanglements create intrinsic structural vulnerabilities that become visible during proteome aging. By combining limited proteolysis mass spectrometry data from aging yeast, structural annotations, and molecular simulations, we find that globular proteins predicted to undergo entanglement-mediated misfolding are enriched among proteins with age-associated structural changes.
 

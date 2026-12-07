@@ -55,7 +55,7 @@ That work led me to entanglement. Using all-atom and coarse-grained simulations,
 
 We have also asked where entanglements matter in the cell. In yeast, proteins with native NCLEs are more likely to change structure with age. In humans, natively entangled proteins are more likely to be associated with disease and to carry pathogenic missense mutations.
 
-{% include figure.liquid loading="lazy" path="assets/img/publication_preview/yeast_aging.png" class="img-fluid rounded z-depth-1" zoomable=true alt="Schematic of proteostasis and NCLE misfolding in a healthy young cell and an aged cell." caption="Proteostasis and NCLE misfolding in a healthy young cell and in an aged cell, where translation, refolding, and degradation are impaired (<em>JACS</em>, accepted)." %}
+{% include figure.liquid loading="lazy" path="assets/img/publication_preview/yeast_aging.png" class="img-fluid rounded z-depth-1" zoomable=true alt="Schematic of proteostasis and NCLE misfolding in a healthy young cell and an aged cell." caption="Proteostasis and NCLE misfolding in a healthy young cell and in an aged cell, where translation, refolding, and degradation are impaired (<em>JACS</em>, 2026)." %}
 
 ## What I want to tackle next
 

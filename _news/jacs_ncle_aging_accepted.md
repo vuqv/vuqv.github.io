@@ -12,4 +12,4 @@ Our paper, "Non-covalent lasso entanglements are associated with age-related str
 
 The study combines limited proteolysis mass spectrometry data from aging yeast with structural annotations and molecular simulations. Proteins whose native structures contain non-covalent lasso entanglements are more likely to change structure with age, and those changes tend to fall within the entangled regions.
 
-The article is not yet online. Until it is, the earlier version is available as a [bioRxiv preprint](https://doi.org/10.64898/2026.04.15.717356).
+**Update (December 2026):** The article is now [online at JACS](https://doi.org/10.1021/jacs.6c13017).
