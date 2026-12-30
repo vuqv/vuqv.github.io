@@ -2,82 +2,202 @@
 layout: page
 permalink: /publications/
 title: Publications
-description: 
+description:
 nav: true
 nav_order: 2
 ---
 
 <!-- _pages/publications.md -->
+<!-- Cards come from _layouts/pubcard.liquid. Topic tabs are built from the `category` field in _bibliography/papers.bib. -->
 
-<!-- Bibsearch Feature -->
+<div class="pub-page">
+  <div class="pub-filters" hidden>
+    <div class="pub-tabs" role="group" aria-label="Filter by topic"></div>
+    <div class="pub-controls">
+      <input type="search" id="pub-search" autocomplete="off" spellcheck="false" placeholder="Search by title, author, journal, year, or DOI…" aria-label="Search publications">
+      <select id="pub-year" aria-label="Filter by year"><option value="">All Years</option></select>
+      <button type="button" id="pub-first" aria-pressed="false">First author</button>
+      <button type="button" id="pub-group" aria-pressed="true">Group by Year</button>
+      <button type="button" id="pub-sort" aria-label="Sort order: newest first">Newest ↓</button>
+    </div>
+    <p class="pub-status" role="status"></p>
+  </div>
 
-{% include bib_search.liquid %}
-
-<!-- Sort Header -->
-<div class="pub-sort-header">
-  <button id="sort-year-btn" class="sort-year-toggle" onclick="toggleSort()">
-    Year <span class="sort-arrow">↓</span>
-  </button>
-</div>
-
-<div class="publications" id="publications-list">
-
-{% bibliography --query @* --sort_by year,month --group_by year --group_order descending %}
-
+  <div id="pub-list">
+{% bibliography --template pubcard --query @* --sort_by year,month --group_by year --group_order descending %}
+  </div>
 </div>
 
 <script>
-(function() {
-  var currentOrder = 'desc';
+(function () {
+  function init() {
+    var root = document.querySelector('.pub-page');
+    var list = document.getElementById('pub-list');
+    var tabs = root.querySelector('.pub-tabs');
+    var search = document.getElementById('pub-search');
+    var year = document.getElementById('pub-year');
+    var first = document.getElementById('pub-first');
+    var group = document.getElementById('pub-group');
+    var sort = document.getElementById('pub-sort');
+    var status = root.querySelector('.pub-status');
+    var topic = '';
+    var newestFirst = true;
 
-  window.toggleSort = function() {
-    currentOrder = currentOrder === 'desc' ? 'asc' : 'desc';
-    var container = document.getElementById('publications-list');
-    var children = Array.from(container.children);
+    function make(tag, cls, text) {
+      var el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (text !== undefined) el.textContent = text;
+      return el;
+    }
+    function norm(s) {
+      return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2018\u2019]/g, "'").toLowerCase();
+    }
+    function papers(n) { return n + (n === 1 ? ' paper' : ' papers'); }
 
-    var groups = [];
-    var current = null;
-    children.forEach(function(el) {
-      if (el.tagName === 'H2') {
-        current = { header: el, list: null };
-        groups.push(current);
-      } else if (current) {
-        current.list = el;
+    /* The page is built newest first; number so that 1 is always the oldest paper. */
+    var cards = Array.from(list.querySelectorAll('.pub-card'));
+    var topicCount = {}, yearCount = {};
+    var items = cards.map(function (el, i) {
+      var topics = el.dataset.category.split(',').map(function (t) { return t.trim(); }).filter(Boolean);
+      el.querySelector('.pub-num').textContent = '#' + (cards.length - i);
+      topics.forEach(function (t) {
+        topicCount[t] = (topicCount[t] || 0) + 1;
+        var tag = make('button', 'pub-tag', t);
+        tag.type = 'button';
+        tag.addEventListener('click', function () { setTopic(t); });
+        el.querySelector('.pub-tags').appendChild(tag);
+      });
+      yearCount[el.dataset.year] = (yearCount[el.dataset.year] || 0) + 1;
+      var text = ['.pub-title', '.pub-authors', '.pub-venue'].map(function (q) { return el.querySelector(q).textContent; });
+      return {
+        el: el,
+        topics: topics,
+        year: el.dataset.year,
+        first: el.dataset.first === 'true',
+        text: norm(text.concat(topics, el.dataset.doi).join(' ').replace(/\s+/g, ' '))
+      };
+    });
+
+    function addTab(value, label, count) {
+      var b = make('button', 'pub-tab', label + ' ');
+      b.type = 'button';
+      b.dataset.topic = value;
+      b.appendChild(make('span', 'pub-count', count));
+      b.addEventListener('click', function () { setTopic(value); });
+      tabs.appendChild(b);
+    }
+    addTab('', 'All', cards.length);
+    Object.keys(topicCount)
+      .sort(function (a, b) { return topicCount[b] - topicCount[a] || a.localeCompare(b); })
+      .forEach(function (t) { addTab(t, t, topicCount[t]); });
+
+    var years = Object.keys(yearCount).sort().reverse();
+    years.forEach(function (y) {
+      var o = make('option', '', y + ' (' + yearCount[y] + ')');
+      o.value = y;
+      year.appendChild(o);
+    });
+
+    function setTopic(t) { topic = t; render(); }
+    function pressed(b) { return b.getAttribute('aria-pressed') === 'true'; }
+
+    function render() {
+      var words = norm(search.value).split(/\s+/).filter(Boolean);
+      var shown = items.filter(function (it) {
+        return (!topic || it.topics.indexOf(topic) !== -1) &&
+          (!year.value || it.year === year.value) &&
+          (!pressed(first) || it.first) &&
+          words.every(function (w) { return it.text.indexOf(w) !== -1; });
+      });
+      if (!newestFirst) shown.reverse();
+
+      tabs.querySelectorAll('.pub-tab').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.dataset.topic === topic));
+      });
+
+      list.textContent = '';
+      var ol = null, current = null;
+      shown.forEach(function (it) {
+        if (!ol || (pressed(group) && it.year !== current)) {
+          if (pressed(group)) {
+            var h = make('h2', 'bibliography', it.year);
+            var n = shown.filter(function (s) { return s.year === it.year; }).length;
+            h.appendChild(make('span', 'pub-year-count', papers(n)));
+            list.appendChild(h);
+          }
+          ol = make('ol', 'bibliography');
+          list.appendChild(ol);
+          current = it.year;
+        }
+        var li = make('li');
+        li.appendChild(it.el);
+        ol.appendChild(li);
+      });
+
+      status.textContent = shown.length === items.length
+        ? 'Showing all ' + items.length + ' publications (' + years[years.length - 1] + '–' + years[0] + ')'
+        : 'Showing ' + shown.length + ' of ' + items.length + ' publications';
+      if (shown.length < items.length) {
+        var clear = make('button', 'pub-clear', 'Clear filters');
+        clear.type = 'button';
+        clear.addEventListener('click', function () {
+          search.value = '';
+          year.value = '';
+          first.setAttribute('aria-pressed', 'false');
+          setTopic('');
+        });
+        status.appendChild(clear);
+      }
+    }
+
+    search.addEventListener('input', render);
+    year.addEventListener('change', render);
+    [first, group].forEach(function (b) {
+      b.addEventListener('click', function () {
+        b.setAttribute('aria-pressed', String(!pressed(b)));
+        render();
+      });
+    });
+    sort.addEventListener('click', function () {
+      newestFirst = !newestFirst;
+      sort.textContent = newestFirst ? 'Newest ↓' : 'Oldest ↑';
+      sort.setAttribute('aria-label', 'Sort order: ' + (newestFirst ? 'newest first' : 'oldest first'));
+      render();
+    });
+
+    root.addEventListener('click', function (e) {
+      var toggle = e.target.closest('[data-toggle-panel]');
+      if (toggle) {
+        var panel = toggle.closest('.pub-card').querySelector('[data-panel="' + toggle.dataset.togglePanel + '"]');
+        panel.hidden = !panel.hidden;
+        toggle.setAttribute('aria-expanded', String(!panel.hidden));
+      }
+      var copy = e.target.closest('[data-copy-citation]');
+      if (copy) {
+        var done = function (msg) {
+          copy.textContent = msg;
+          setTimeout(function () { copy.textContent = 'Copy Citation'; }, 1500);
+        };
+        var text = copy.closest('.pub-card').querySelector('.pub-citation').textContent.trim();
+        if (!navigator.clipboard) { done('Copy failed'); return; }
+        navigator.clipboard.writeText(text).then(function () { done('Copied'); }, function () { done('Copy failed'); });
       }
     });
 
-    groups.sort(function(a, b) {
-      var yearA = parseInt(a.header.textContent.replace(/[^0-9]/g, ''));
-      var yearB = parseInt(b.header.textContent.replace(/[^0-9]/g, ''));
-      return currentOrder === 'asc' ? yearA - yearB : yearB - yearA;
-    });
-
-    groups.forEach(function(g) {
-      container.appendChild(g.header);
-      if (g.list) container.appendChild(g.list);
-    });
-
-    // Update arrow
-    var arrow = document.querySelector('#sort-year-btn .sort-arrow');
-    if (arrow) arrow.textContent = currentOrder === 'desc' ? '↓' : '↑';
-    // Numbers stay attached to each paper (set once on load), so 1 is always the oldest.
-  };
-
-  function renumberPublications() {
-    var items = document.querySelectorAll('#publications-list ol.bibliography > li');
-    var total = items.length;
-    items.forEach(function(li, i) {
-      li.setAttribute('data-pub-number', total - i);
-    });
+    root.querySelector('.pub-filters').hidden = false;
+    /* Links such as /publications/#entanglement fill the search box, unless the hash names a paper. */
+    var hash = '';
+    try { hash = decodeURIComponent(location.hash.slice(1)); } catch (err) { hash = ''; }
+    var target = hash && document.getElementById(hash);
+    if (hash && !target) search.value = hash;
+    render();
+    if (target && list.contains(target)) target.scrollIntoView();
   }
 
-  // The script can run after DOMContentLoaded has already fired, so number now
-  // if the document is ready, otherwise wait for it.
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', renumberPublications);
+    document.addEventListener('DOMContentLoaded', init);
   } else {
-    renumberPublications();
+    init();
   }
 })();
 </script>
-

@@ -1,0 +1,84 @@
+---
+---
+{%- comment -%}
+  Card used by the Publications page: {% raw %}{% bibliography --template pubcard %}{% endraw %}.
+  The About page keeps the theme's own `bib` layout.
+  Bib fields read here: category (comma-separated topics), preview, doi/url, abstract, code, pdf, supp.
+{%- endcomment -%}
+{%- assign first_author = entry.author_array | first -%}
+{%- assign is_first = false -%}
+{%- if site.scholar.last_name contains first_author.last and site.scholar.first_name contains first_author.first -%}
+  {%- assign is_first = true -%}
+{%- endif -%}
+{%- if entry.doi -%}
+  {%- assign article_url = entry.doi | prepend: 'https://doi.org/' -%}
+{%- else -%}
+  {%- assign article_url = entry.url -%}
+{%- endif -%}
+<article
+  class="pub-card"
+  id="{{ entry.key }}"
+  data-year="{{ entry.year }}"
+  data-first="{{ is_first }}"
+  data-category="{{ entry.category | escape }}"
+  data-doi="{{ entry.doi | escape }}"
+>
+  <span class="pub-num" aria-hidden="true"></span>
+  <div class="pub-body">
+    <h3 class="pub-title">
+      {%- if article_url -%}<a href="{{ article_url }}">{{ entry.title }}</a>{%- else -%}{{ entry.title }}{%- endif -%}
+    </h3>
+    <p class="pub-authors">
+      {%- for author in entry.author_array -%}
+        {%- unless forloop.first -%}{%- if forloop.length > 2 -%},{%- endif -%}{{ ' ' }}{%- if forloop.last -%}and{{ ' ' }}{%- endif -%}{%- endunless -%}
+        {%- if site.scholar.last_name contains author.last and site.scholar.first_name contains author.first -%}
+          <strong class="pub-me">{{ author.first }} {{ author.last }}</strong>
+        {%- else -%}
+          {{ author.first }} {{ author.last }}
+        {%- endif -%}
+      {%- endfor -%}
+    </p>
+    <p class="pub-venue">
+      <em>{{ entry.journal | default: entry.booktitle | default: entry.school }}</em>
+      <strong>{{ entry.year }}</strong>
+      {%- if entry.volume -%}<span>, {{ entry.volume }}{% if entry.pages %}, {{ entry.pages | replace: '--', '–' | replace: '-', '–' }}{% endif %}</span>{%- endif -%}
+    </p>
+    <div class="pub-tags"></div>
+    <div class="pub-links">
+      {% if article_url %}<a class="pub-btn pub-btn--main" href="{{ article_url }}">Article ↗</a>{% endif %}
+      {% if entry.pdf %}
+        {% if entry.pdf contains '://' %}
+          <a class="pub-btn" href="{{ entry.pdf }}">PDF</a>
+        {% else %}
+          <a class="pub-btn" href="{{ entry.pdf | prepend: '/assets/pdf/' | relative_url }}">PDF</a>
+        {% endif %}
+      {% endif %}
+      {% if entry.supp %}
+        {% if entry.supp contains '://' %}
+          <a class="pub-btn" href="{{ entry.supp }}">Supp</a>
+        {% else %}
+          <a class="pub-btn" href="{{ entry.supp | prepend: '/assets/pdf/' | relative_url }}">Supp</a>
+        {% endif %}
+      {% endif %}
+      {% if entry.code %}<a class="pub-btn" href="{{ entry.code }}">Code</a>{% endif %}
+      {% if entry.abstract %}<button type="button" class="pub-btn" data-toggle-panel="abstract" aria-expanded="false">Abstract</button>{% endif %}
+      <button type="button" class="pub-btn" data-toggle-panel="bibtex" aria-expanded="false">BibTeX</button>
+      <button type="button" class="pub-btn" data-copy-citation>Copy Citation</button>
+    </div>
+    {% if entry.abstract %}<div class="pub-panel" data-panel="abstract" hidden><p>{{ entry.abstract }}</p></div>{% endif %}
+    <div class="pub-panel" data-panel="bibtex" hidden>
+      {% highlight bibtex %}{{ entry.bibtex | hideCustomBibtex }}{% endhighlight %}
+    </div>
+    <div class="pub-citation" hidden>{{ reference | strip_html | normalize_whitespace }}</div>
+    {% if entry.preview %}
+      {% if entry.preview contains '://' %}
+        {% assign preview_path = entry.preview %}
+      {% else %}
+        {% assign preview_path = entry.preview | prepend: '/assets/img/publication_preview/' | relative_url %}
+      {% endif %}
+      <div class="pub-figure">
+        <img src="{{ preview_path }}" alt="Graphical abstract: {{ entry.title | strip_html | escape }}" loading="lazy" data-zoomable>
+      </div>
+    {% endif %}
+  </div>
+</article>

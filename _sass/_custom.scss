@@ -51,7 +51,11 @@ body {
 
 // Translucent navbar with a hairline instead of a solid bar
 .navbar {
-  background-color: color-mix(in srgb, var(--global-bg-color) 85%, transparent) !important;
+  background-color: color-mix(
+    in srgb,
+    var(--global-bg-color) 85%,
+    transparent
+  ) !important;
   backdrop-filter: saturate(1.4) blur(10px);
   -webkit-backdrop-filter: saturate(1.4) blur(10px);
   border-bottom: 1px solid var(--global-divider-color);
@@ -69,21 +73,7 @@ footer.fixed-bottom {
   box-shadow: none !important;
 }
 
-// Publications: filter field, link buttons and year markers in the palette
-.bibsearch-form-input {
-  border: 1px solid var(--global-divider-color) !important;
-  border-radius: 0.5rem;
-  background-color: var(--global-card-bg-color);
-  color: var(--global-text-color);
-  padding: 0.45rem 0.75rem;
-
-  &:focus {
-    outline: none;
-    border-color: var(--global-theme-color) !important;
-    box-shadow: 0 0 0 3px var(--accent-tint);
-  }
-}
-
+// Selected publications (About page): link buttons in the palette
 .publications ol.bibliography li .links a.btn {
   border: 1px solid var(--global-divider-color) !important;
   border-radius: 999px;
@@ -96,10 +86,6 @@ footer.fixed-bottom {
     color: var(--global-theme-color) !important;
     background: var(--accent-tint);
   }
-}
-
-.publications h2.bibliography {
-  color: color-mix(in srgb, var(--global-text-color-light) 55%, transparent);
 }
 
 // CV date badges: tinted pills instead of solid magenta blocks
@@ -210,55 +196,8 @@ html {
   }
 }
 
-// Publications: sort toggle
-.pub-sort-header {
-  display: flex;
-  justify-content: flex-end;
-  border-bottom: 1px solid var(--global-divider-color);
-  padding-bottom: 0.5rem;
-  margin-top: 1rem;
-  margin-bottom: 1rem;
-}
-
-.sort-year-toggle {
-  padding: 0.15rem 0.5rem;
-  font-size: 0.8rem;
-  border: 1px solid var(--global-divider-color);
-  border-radius: 4px;
-  background-color: transparent;
-  color: var(--global-text-color-light);
-  cursor: pointer;
-  transition: all 0.2s ease;
-  font-weight: normal;
-  line-height: 1.4;
-
-  &:hover {
-    border-color: var(--global-theme-color);
-    color: var(--global-theme-color);
-  }
-
-  .sort-arrow {
-    font-size: 0.75rem;
-  }
-}
-
-// Publications: year headers and numbered entries
+// Selected publications (About page): numbered entries
 .publications {
-  h2.bibliography {
-    &:first-of-type {
-      border-top: none;
-      margin-top: 1rem;
-      padding-top: 0;
-    }
-
-    &.sort-header {
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-      gap: 0.75rem;
-    }
-  }
-
   ol.bibliography li {
     position: relative;
     padding-left: 2.5rem;
@@ -585,33 +524,323 @@ $navbar-h: 57px;
   }
 }
 
-// Publications page: years in a sticky left gutter, entries on the right
-@media (min-width: 992px) {
-  .publications:has(> h2.bibliography) {
-    display: grid;
-    grid-template-columns: 6.5rem minmax(0, 1fr);
-    column-gap: 2.5rem;
+// Publications page: topic tabs, filter bar and one card per paper
+// (markup in _pages/publications.md and _layouts/pubcard.liquid)
+.post:has(.pub-page) {
+  max-width: 62rem;
+  margin-inline: auto;
+}
 
-    > h2.bibliography,
-    > h2.bibliography:first-of-type {
-      grid-column: 1;
-      align-self: start;
-      position: sticky;
-      top: calc(#{$navbar-h} + 1.5rem);
-      margin: 0;
-      padding-top: 1.25rem;
-      border-top: 0;
-      text-align: left;
-      font-size: 1.5rem;
-      font-weight: 600;
-      color: var(--global-text-color-light);
+.pub-page {
+  button,
+  select,
+  input {
+    font: inherit;
+    color: inherit;
+  }
+
+  button,
+  select {
+    cursor: pointer;
+  }
+
+  :is(button, select, input, a):focus-visible {
+    outline: 2px solid var(--global-theme-color);
+    outline-offset: 2px;
+  }
+
+  .pub-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .pub-tab {
+    padding: 0.4rem 0.9rem;
+    font-size: 0.85rem;
+    border: 1px solid var(--global-divider-color);
+    border-radius: 999px;
+    background: var(--global-card-bg-color);
+    color: var(--global-text-color-light);
+
+    &:hover {
+      border-color: var(--global-theme-color);
+      color: var(--global-theme-color);
     }
 
-    > ol.bibliography {
-      grid-column: 2;
-      margin: 0 0 1rem;
-      padding-top: 1.25rem;
-      border-top: 1px solid var(--global-divider-color);
+    &[aria-pressed="true"] {
+      background: var(--global-theme-color);
+      border-color: var(--global-theme-color);
+      color: var(--global-hover-text-color);
+      font-weight: 600;
+    }
+  }
+
+  .pub-count {
+    color: inherit;
+    margin-left: 0.25rem;
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pub-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid var(--global-divider-color);
+    border-radius: 0.6rem;
+    background: var(--global-card-bg-color);
+
+    > * {
+      padding: 0.45rem 0.7rem;
+      font-size: 0.85rem;
+      border: 1px solid var(--global-divider-color);
+      border-radius: 0.4rem;
+      background: var(--global-bg-color);
+    }
+
+    input {
+      flex: 1 1 18rem;
+      min-width: 0;
+
+      &::placeholder {
+        color: var(--global-text-color-light);
+      }
+    }
+
+    button:hover,
+    select:hover {
+      border-color: var(--global-theme-color);
+    }
+
+    button[aria-pressed="true"] {
+      background: var(--accent-tint);
+      border-color: color-mix(
+        in srgb,
+        var(--global-theme-color) 35%,
+        transparent
+      );
+      color: var(--global-theme-color);
+      font-weight: 600;
+    }
+  }
+
+  .pub-status {
+    margin: 0.9rem 0 0;
+    font-size: 0.85rem;
+    color: var(--global-text-color-light);
+  }
+
+  .pub-clear {
+    margin-left: 0.6rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--global-theme-color);
+    text-decoration: underline;
+  }
+
+  // Year, hairline, paper count
+  h2.bibliography {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin: 1.75rem 0 0.9rem;
+    font-size: 1.4rem;
+    font-weight: 600;
+
+    &::after {
+      content: "";
+      order: 1;
+      flex: 1;
+      height: 1px;
+      background: var(--global-divider-color);
+    }
+  }
+
+  .pub-year-count {
+    order: 2;
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--global-text-color-light);
+  }
+
+  ol.bibliography {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pub-card {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    gap: 0.9rem;
+    padding: 1.1rem;
+    border: 1px solid var(--global-divider-color);
+    border-radius: 0.6rem;
+    background: var(--global-card-bg-color);
+    scroll-margin-top: 5rem;
+  }
+
+  .pub-num {
+    align-self: start;
+    padding: 0.25rem 0;
+    border-radius: 0.35rem;
+    background: var(--accent-tint);
+    color: var(--global-theme-color);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+
+    &:empty {
+      visibility: hidden;
+    }
+  }
+
+  .pub-title {
+    margin: 0 0 0.3rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.4;
+
+    a {
+      color: inherit;
+
+      &:hover {
+        color: var(--global-theme-color);
+        text-decoration: none;
+      }
+    }
+  }
+
+  .pub-authors,
+  .pub-venue {
+    margin: 0 0 0.35rem;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .pub-authors {
+    color: var(--global-text-color-light);
+  }
+
+  .pub-me {
+    color: var(--global-text-color);
+    border-bottom: 1px solid var(--global-theme-color);
+  }
+
+  .pub-tags,
+  .pub-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+  }
+
+  .pub-tags:empty {
+    display: none;
+  }
+
+  .pub-tag {
+    padding: 0.1rem 0.6rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--accent-tint);
+    color: var(--global-theme-color);
+    font-size: 0.75rem;
+    font-weight: 600;
+
+    &:hover {
+      border-color: var(--global-theme-color);
+    }
+  }
+
+  .pub-btn {
+    padding: 0.2rem 0.65rem;
+    border: 1px solid var(--global-divider-color);
+    border-radius: 0.35rem;
+    background: var(--global-bg-color);
+    color: var(--global-text-color);
+    font-size: 0.8rem;
+    line-height: 1.5;
+
+    &:hover,
+    &[aria-expanded="true"] {
+      border-color: var(--global-theme-color);
+      color: var(--global-theme-color);
+      text-decoration: none;
+    }
+  }
+
+  .pub-btn--main {
+    color: var(--global-theme-color);
+    font-weight: 600;
+  }
+
+  .pub-panel {
+    margin-top: 0.75rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: 0.4rem;
+    background: var(--global-code-bg-color);
+    font-size: 0.875rem;
+    line-height: 1.6;
+
+    p,
+    pre,
+    figure,
+    .highlight {
+      margin: 0;
+    }
+
+    pre {
+      padding: 0;
+      border: 0;
+      background: none;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    // The highlighter's colours are too dark on the dark theme
+    pre * {
+      color: var(--global-text-color) !important;
+    }
+  }
+
+  // Graphical abstracts have white backgrounds, so the frame stays white in dark mode
+  .pub-figure {
+    width: fit-content;
+    max-width: 100%;
+    margin-top: 0.8rem;
+    padding: 0.4rem;
+    border: 1px solid var(--global-divider-color);
+    border-radius: 0.4rem;
+    background: #fff;
+
+    img {
+      display: block;
+      width: auto;
+      max-width: 100%;
+      height: auto;
+      max-height: 14rem;
+    }
+  }
+
+  @media (max-width: 576px) {
+    .pub-card {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.6rem;
+      padding: 0.9rem;
+    }
+
+    .pub-num {
+      justify-self: start;
+      padding-inline: 0.6rem;
     }
   }
 }

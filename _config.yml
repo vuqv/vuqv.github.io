@@ -7,7 +7,7 @@ first_name: Quyen
 middle_name: V.
 last_name: Vu
 contact_note: >
-  
+
 description: > # the ">" symbol means to ignore newlines until "footer_text:"
   A simple, whitespace theme for academics. Based on [*folio](https://github.com/bogoli/-folio) design.
 footer_text: >
@@ -393,6 +393,7 @@ filtered_bibtex_keywords:
     award_name,
     bibtex_show,
     blog,
+    category,
     code,
     dimensions,
     eprint,
