@@ -1,115 +1,132 @@
 ---
 layout: post
-title: "TOPO tutorial, Part B — co-translational protein synthesis"
+title: "TOPO tutorial, Part B: co-translational protein synthesis"
 date: 2026-07-07 12:00:00-0400
-description: Growing a protein residue by residue on the ribosome with TOPO — the analytic cylinder tunnel and the explicit coarse-grained ribosome, under codon-resolved kinetics.
-thumbnail: assets/img/publication_preview/cylinder.gif
+last_updated: 2026-12-30
+description: Growing a protein residue by residue on the ribosome with TOPO, through an analytic cylinder tunnel or on an explicit coarse-grained ribosome, with codon-resolved kinetics.
+thumbnail: assets/img/posts/topo/b2_process.gif
 thumbnail_fit: contain
 tags: topo coarse-grained molecular-dynamics protein-synthesis co-translational-folding ribosome openmm
 categories: research-notes
 giscus_comments: true
 related_posts: false
+toc:
+  beginning: true
 ---
 
-This is Part B of the TOPO tutorial. [Part A]({% post_url 2026-02-06-topo-tutorial %}) covered simulating a folded protein in isolation. Here the protein is not pre-folded — it is **synthesized**, growing one residue at a time out of a ribosome while the nascent chain folds *as it emerges*. This reproduces co-translational folding under codon-resolved kinetics, and it builds directly on the Part A structure-based model. Everything below mirrors the [official TOPO tutorials](https://vuqv.github.io/topo/main/tutorials/index.html) (tutorials 7–8) and the [protein-synthesis overview](https://vuqv.github.io/topo/main/usage/synthesis_overview.html).
+This is Part B of the TOPO tutorial. [Part A]({% post_url 2026-02-06-topo-tutorial %}) simulated a complete protein. Here the protein is synthesized: it grows one residue at a time out of a ribosome and can start to fold as it emerges. The nascent chain uses the structure-based model of Part A. The section numbers follow the [official TOPO tutorials](https://vuqv.github.io/topo/main/tutorials/index.html).
 
 ## The biology in one minute
 
-A ribosome builds a protein one residue at a time, N-terminus first, threading the growing (nascent) chain out through the roughly 80 Å **exit tunnel**, where it begins to fold before the full sequence even exists. How long the ribosome dwells on each codon sets how much time each segment has to sample conformations before the next residue arrives — slow, rare codons act as translational pauses that can change folding outcomes.
+A ribosome builds a protein one residue at a time, N-terminus first, and threads the growing (nascent) chain through an exit tunnel about 80 Å long. The chain begins to fold before its full sequence exists. The time the ribosome spends on each codon sets how long each segment can sample conformations before the next residue arrives. Slow, rare codons act as pauses and can change the folding outcome.
 
-Each residue is added through one elongation cycle: codon-dependent tRNA **decoding** (usually rate-limiting), **peptidyl transfer** at the peptidyl-transferase centre (PTC), and **translocation**. TOPO times each residue from its mRNA codon using the O'Brien Continuous Synthesis Protocol.
+Each residue is added in one elongation cycle: codon-dependent tRNA **decoding** (usually the slowest step), **peptidyl transfer** at the peptidyl-transferase centre (PTC), and **translocation**. TOPO times each residue from its mRNA codon.
 
 ## Two ribosome models
 
-Both models grow the same structure-based (Gō-like) Cα nascent chain from Part A, and both use the same codon kinetics. They differ only in **how the exit tunnel is represented**:
+Both models grow the same Cα chain and use the same codon kinetics. They differ in how they represent the exit tunnel:
 
-| | Analytic cylinder | Explicit CG ribosome |
-| --- | --- | --- |
-| **Runner** | `topo-cylinder` | `topo-csp` |
-| **Tunnel** | an analytic cylindrical bore through an infinite wall | a real truncated, coarse-grained large subunit (~4,600 rigid beads) |
-| **Interactions** | geometric confinement only | ribosome↔chain excluded volume + electrostatics; tRNA tether; A→P translocation |
-| **Needs a structure?** | no | yes — a `ribosome_trunc.pdb` |
-| **Per residue** | one MD segment | three MD sub-stages |
-| **Cost / robustness** | fast; never jams | heavier; realistic tunnel wall |
+|                                 | Analytic cylinder                           | Explicit coarse-grained ribosome                                                           |
+| ------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| **Command**                     | `topo-cylinder`                             | `topo-csp`                                                                                 |
+| **Tunnel**                      | a cylindrical bore through an infinite wall | a truncated large subunit (about 4,600 rigid beads)                                        |
+| **Interactions**                | confinement only                            | excluded volume and electrostatics with the ribosome, a tRNA tether, and A→P translocation |
+| **Needs a ribosome structure?** | no                                          | yes, `ribosome_trunc.pdb`                                                                  |
+| **MD per residue**              | one segment                                 | three sub-stages                                                                           |
+| **Cost**                        | fast, never jams                            | heavier                                                                                    |
 
-Reach for the **cylinder** for fast exploration of how tunnel geometry and codon kinetics shape folding, or when you have no ribosome structure. Reach for the **explicit ribosome** when the tunnel-wall charge, the real tunnel shape (constriction site, vestibule), or translocation-coupled forces matter to your question.
+Use the cylinder to explore how tunnel geometry and codon timing affect folding, or when you have no ribosome structure. Use the explicit ribosome when your question depends on the charge of the tunnel wall, the shape of the tunnel, or the forces of translocation.
 
-> **A caveat before comparing runs.** The two models are comparable only in the *mean* per-residue dwell time, not in confinement chemistry. The cylinder omits the ribosome's electrostatics and surface excluded volume and uses a uniform straight bore. Do not compare folding observables (folding order, *Q*-vs-length, radius of gyration) across the two models without accounting for those missing terms.
+> The two models agree only in the mean time per residue. The cylinder has no ribosome electrostatics, no surface excluded volume, and a uniform straight bore. Take these differences into account before you compare folding order, _Q_ against chain length, or radius of gyration between the two.
+> {: .block-warning }
 
-## Tutorial 7 — synthesis through an analytic exit tunnel
+## B.1 Synthesis through an analytic tunnel
 
-{% include figure.liquid loading="eager" path="assets/img/publication_preview/cylinder.gif" title="Protein synthesis through an analytic exit tunnel" class="img-fluid rounded z-depth-1" caption="The nascent chain grows from the PTC and extrudes N-terminus-first down the analytic cylindrical bore, then folds once it clears the exit-face wall." %}
+{% include figure.liquid loading="lazy" path="assets/img/posts/topo/b1_process.gif" class="img-fluid rounded mx-auto d-block" avoid_scaling=true max-width="600px" alt="Animation of a chain growing through a cylindrical tunnel and leaving it" caption="Synthesis, then release. The chain grows from the closed end of the tunnel (red cap) and comes out N-terminus first. Orange: residues inside the tunnel. Blue: residues past the exit wall (grey)." %}
 
-Here the exit tunnel is modelled analytically: a cylindrical **bore** of radius `r` along the X-axis, drilled through an **infinite wall** at `x_exit` — essentially a "hole in a wall." There are no ribosome beads, so the system is the nascent chain only. That makes it fast and means it never jams. The chain is a folded protein built with TOPO's structure-based contacts, so it can fold co-translationally as it extrudes and once it clears the bore.
-
-A bead is penalized by how far it penetrates the forbidden solid region (everything outside the bore, plus the closed PTC end), escaping via whichever face is nearer — the bore wall pushes it radially inward, keeping the chain extended, while the exit face pushes it in `+x`. The C-terminus is seeded and position-restrained on the tunnel axis at the PTC, and each new residue is seeded there too.
-
-Run it from the tutorial folder:
+The tunnel is a cylindrical bore along the X-axis, drilled through an infinite wall that ends at `x_exit`. There are no ribosome beads, so the system contains only the nascent chain. A bead that enters the wall is pushed back, either toward the tunnel axis or out through the exit face. The C-terminus is held on the axis at the PTC, and each new residue is added there.
 
 ```bash
-cd tutorials/07_translation_cylinder
+cd tutorials/B1_translation_cylinder
 topo-cylinder -f cylinder.ini
-# or: python -m topo.csp.cylinder -f cylinder.ini
 ```
 
-All parameters live in `cylinder.ini`. The demo nascent chain is the 106-residue P0CX28, with its `domain.yaml` and precomputed STRIDE for the contact map, and `P0CX28_mrna.txt` for the codon kinetics. The tunnel defaults are a bore radius of 0.9 nm and length 10.0 nm along X. The kinetics keys (`mrna`, `scale_factor`, `time_stage_1/2`, `max_steps_per_stage`) are the same as the explicit-ribosome runner; the demo caps each residue at 2000 steps, which you would remove for production.
-
-### Ejection and dissociation
-
-Once the chain reaches full length, two optional post-synthesis free runs continue from the finished structure, both releasing the C-terminus restraint so the completed protein can diffuse. The analytic tunnel stays on, so the only way out is `+x` through the exit — this tests whether the protein diffuses out and folds in the cytosol:
+The example is P0CX28, the 106-residue protein of Part A. The main settings in `cylinder.ini` are:
 
 ```ini
-ejection_steps     = 300_000   # long enough for the protein to clear the tunnel
-dissociation_steps = 0         # 0 -> skip
+mrna = P0CX28_mrna.txt       # one codon per residue
+codon_times = ../../assets/csp/codon_dwell_times/ecoli/ecoli_codon_dwell_times_310K.txt
+scale_factor = 216564650     # demo; production = 4331293
+max_steps_per_stage = 2000   # demo limit; delete for production
+min_steps_per_stage = 50     # demo limit; delete for production
+
+tunnel_radius = 0.9          # nm
+tunnel_length = 10.0         # nm
+
+stall_steps = 0              # 0 = skip
+ejection_steps = 300_000     # 0 = skip
 ```
 
-Stitch the per-length trajectories into a movie that also draws the analytic tunnel:
+`scale_factor` converts codon times in seconds into MD steps. A larger value gives fewer steps.
+
+### After the last residue
+
+Two optional phases follow synthesis. `stall_steps` keeps the finished chain attached at the PTC. `ejection_steps` then releases the C-terminus, and the protein can diffuse out through the exit.
+
+{% include figure.liquid loading="lazy" path="assets/img/posts/topo/b1_folding.png" class="img-fluid rounded mx-auto d-block" zoomable=true alt="Residues past the exit and native contacts during synthesis and after release" caption="The run of this tutorial. Left: residues past the exit. Middle: native contacts formed (blue) and those whose two residues have both been made (dashed). Right: after release." %}
+
+The first residues come out at a chain length of about 73. After release, about 50 of the 146 native contacts are formed, and the number does not grow in 4.5 ns. The protein leaves the tunnel but does not fold in this demo. Folding needs a much longer `ejection_steps`.
+
+### Make a movie
+
+`topo-csp-movie` joins the trajectories of all chain lengths and draws the tunnel. Start VMD inside `synth_out`, because `movie.tcl` loads its files by name:
 
 ```bash
-python make_movie_cylinder.py -o synth_out -f cylinder.ini
-vmd -e synth_out/movie.tcl
+topo-csp-movie -o synth_out --tunnel cylinder.ini
+cd synth_out && vmd -e movie.tcl
 ```
 
-## Tutorial 8 — synthesis on a coarse-grained ribosome
+## B.2 Synthesis on a coarse-grained ribosome
 
-This is the ribosome-based counterpart. Everything is standalone TOPO: the ribosome is a truncated CG bead model (`ribosome_trunc.pdb`) — no external CHARMM `.cor`/`.psf`/`.prm` files. The nascent chain grows N→C through the exit region and is ejected once complete. Four organisms ship ready-made, so you don't have to build the ribosome yourself.
+{% include figure.liquid loading="lazy" path="assets/img/posts/topo/b2_process.gif" class="img-fluid rounded mx-auto d-block" avoid_scaling=true max-width="420px" alt="Animation of 4c5c growing through a coarse-grained ribosome" caption="Synthesis of 4c5c, one frame for every 5 residues. The front half of the ribosome is left out to show the chain in the tunnel. Blue, orange, green: domains A, B, C." %}
 
-Two systems are worked out:
+Here the ribosome is a truncated coarse-grained structure, `ribosome_trunc.pdb`. TOPO ships ready-made ribosomes for four organisms. [The ribosome structure](https://vuqv.github.io/topo/main/usage/ribosome_preparation.html) describes how they were made. The tutorial has two systems:
 
-| System | Residues | Notes |
-| --- | --- | --- |
-| `4c5c/` | 306, multidomain | Full-length synthesis `L = 1 → 306`, then ejection. The main validation case. |
-| `P0CX28/` | 106, single-domain | The protein from Part A, `L = 1 → 106`, `nscale = 2.5044`. |
+| Folder    | Residues | Notes                               |
+| --------- | -------- | ----------------------------------- |
+| `4c5c/`   | 306      | Three domains, the main example     |
+| `P0CX28/` | 106      | The single-domain protein of Part A |
 
-Each system folder holds the target folded structure (`*_clean.pdb`, which defines the native contacts), precomputed STRIDE, a `domain.yaml`, the mRNA codon sequence (`*_mrna.txt`), per-codon translation times (`trans_times.txt`), the ribosome (`ribosome_trunc.pdb`), and the run config (`csp_val.ini`).
-
-Run it from a system folder:
+Each folder contains the target structure, its STRIDE output, `domain.yaml`, the mRNA sequence, the codon times, the ribosome, and the control file `csp_val.ini`.
 
 ```bash
-cd tutorials/08_ribosome_synthesis/4c5c
-topo-csp -f csp_val.ini        # -> synth_out/
+cd tutorials/B2_ribosome_synthesis/4c5c
+topo-csp -f csp_val.ini
 ```
 
-The runner uses codon-resolved kinetics with each elongation cycle split into three kinetic sub-stages, a per-stage timestep-halving stability guard, rigid `AllBonds`, and always-on equilibrium-PTC seeding — each new residue is placed one peptide bond from the previous C-terminus, clear of the ribosome, so the rigid bonds seed cleanly. A clean full-length run shows no `[stability]` lines in the log.
+Each elongation cycle is split into three sub-stages. If the energy of a sub-stage becomes unstable, the runner repeats it with half the time step and writes a `[stability]` line to the log. A clean run has no such lines.
 
-### What it produces, and validating
+The output folder `synth_out` has one subfolder per chain length (`L_001` to `L_306`), each with its trajectory and structure, and `ejection` for the release phase.
 
-The run writes one folder per chain length (`synth_out/L_001/ … L_306/`), each with the MD trajectory and the nascent structure at that length, plus `synth_out/ejection/` for the post-synthesis release. A validation script checks the run:
+{% include figure.liquid loading="lazy" path="assets/img/posts/topo/b2_stages.png" class="img-fluid rounded mx-auto d-block" zoomable=true alt="The nascent chain on the ribosome at 100, 200 and 306 residues" caption="Three chain lengths of the 4c5c run. Domain B has two segments, before and after domain C, so it is complete only at the end." %}
+
+{% include figure.liquid loading="lazy" path="assets/img/posts/topo/b2_folding.png" class="img-fluid rounded mx-auto d-block" zoomable=true alt="Residues outside the ribosome and native contacts of each domain against chain length" caption="The same run. Left: residues past x = 100 Å, near the end of the tunnel. Right: native contacts within each domain, as a percentage of all its contacts." %}
+
+Native contacts appear in the order in which the domains come out, but they stay below 35%. The demo limits each sub-stage to 2,000 steps, which is too few for the domains to fold. For real kinetics, delete the two `*_steps_per_stage` lines in `csp_val.ini`.
+
+The demo's `ejection_steps = 20000` is also short. At the end of the run shown here, about 40 residues were still inside the tunnel. Increase it to see the whole release.
+
+To make a movie of your run:
 
 ```bash
-python analyze_standalone.py
+topo-csp-movie -o synth_out --ribosome ribosome_trunc.pdb
+cd synth_out && vmd -e movie.tcl
 ```
-
-It confirms that per-stage potential energy stays finite (no blow-ups) and that the ejected chain diffuses cleanly out of the tunnel without penetrating the ribosome.
-
-## Which to reach for
-
-Start with the **cylinder** (Tutorial 7) — it is the simplest entry point, needs no ribosome structure, and never jams, so it is ideal for exploring how tunnel geometry and codon timing shape folding. Move to the **explicit ribosome** (Tutorial 8) when the physical tunnel — its wall charge, its shape, its translocation-coupled forces — is central to the question you are asking.
 
 ## Resources
 
 - **Protein synthesis overview**: <https://vuqv.github.io/topo/main/usage/synthesis_overview.html>
 - **Codon dwell-time tables**: <https://vuqv.github.io/topo/main/usage/codon_dwell_times.html>
-- **The ribosome structure**: <https://vuqv.github.io/topo/main/usage/ribosome_preparation.html>
+- **Visualizing the synthesis**: <https://vuqv.github.io/topo/main/usage/synthesis_visualization.html>
 - **TOPO documentation**: <https://vuqv.github.io/topo/main/index.html>
 - **GitHub repository**: <https://github.com/vuqv/topo>
