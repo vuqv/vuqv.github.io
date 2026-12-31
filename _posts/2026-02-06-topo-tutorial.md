@@ -183,6 +183,16 @@ The best number of copies depends on the GPU. In a benchmark with a 360-residue 
 
 {% include figure.liquid loading="lazy" path="assets/img/posts/topo/a4_gpu_benchmark.png" class="img-fluid rounded mx-auto d-block" zoomable=true alt="Four panels of throughput and efficiency against number of copies on five GPU models" caption="Performance on one GPU for a 360-residue protein with 1 to 2,048 copies (mean of 3 replicates). Click to enlarge." %}
 
+The dip at 2 copies in panel (b) comes from OpenMM, not from the GPU models. This benchmark used rigid bonds, and OpenMM chooses its constraint solver by the number of constraints in the system. Up to 1,024 constraints, the CUDA platform solves them all in one kernel with a single group of 128 threads. Above 1,024, it uses kernels that spread the constraints over the whole GPU. A 360-residue chain has 359 bonds, which gives these counts:
+
+| Copies | Constraints | Solver           | Speed of each trajectory             |
+| ------ | ----------- | ---------------- | ------------------------------------ |
+| 1      | 359         | one thread group | reference                            |
+| 2      | 718         | one thread group | about half, so total output is flat  |
+| 4      | 1,436       | whole GPU        | recovers to 60–115% of the reference |
+
+With rigid bonds, use enough copies to exceed 1,024 constraints: 3 or more copies for this protein, or 10 or more for the 106-residue P0CX28. The limit does not apply to the default flexible bonds, which have no constraints. The switch is in [`CudaIntegrationUtilities.cpp`](https://github.com/openmm/openmm/blob/08dbd565f07016cd52329d76dba63c5444b2cae0/platforms/cuda/src/CudaIntegrationUtilities.cpp#L83).
+
 ## A.5 Finding nscale automatically
 
 `topo-optimize` searches for the smallest `nscale` that keeps each domain and interface folded. In each round it runs `ntraj` independent trajectories at `ref_t` and computes _Q_ for every domain and interface in every frame. A domain or interface is stable if _Q_ is above 0.6688 in at least 98% of the frames of every trajectory. Those that fail move up one level, and the next round starts. The levels depend on the structural class:
